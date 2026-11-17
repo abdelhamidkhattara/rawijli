@@ -1,6 +1,6 @@
 import { translateText } from "@/i18n/core";
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api";
+const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "/api").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
