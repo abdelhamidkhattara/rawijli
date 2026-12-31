@@ -46,6 +46,9 @@ export function day(iso: string, pattern = "MMM d") {
   return format(parseISO(iso), pattern, { locale: locale() });
 }
 
-export function when(iso: string) {
-  return format(parseISO(iso), "MMM d, h:mm a", { locale: locale() });
+export function when(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const date = parseISO(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return format(date, "MMM d, h:mm a", { locale: locale() });
 }

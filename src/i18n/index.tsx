@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { cn } from "@/lib/utils";
@@ -152,14 +154,15 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       data-no-translate
       role="group"
       aria-label="Language / اللغة"
-      className={cn("flex items-center rounded-lg border bg-card p-0.5 text-[11px] font-semibold shadow-sm", className)}
+      className={cn("flex h-9 items-center rounded-xl border border-border bg-card p-0.5 text-[11px] font-bold shadow-xs", className)}
     >
       <button
         type="button"
         onClick={() => setLanguage("en")}
+        aria-pressed={language === "en"}
         className={cn(
-          "rounded-md px-2 py-1 transition-colors",
-          language === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+          "h-7 rounded-lg px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          language === "en" ? "bg-navy text-white dark:bg-white dark:text-navy" : "text-muted-foreground hover:text-foreground",
         )}
       >
         EN
@@ -167,9 +170,10 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => setLanguage("ar")}
+        aria-pressed={language === "ar"}
         className={cn(
-          "rounded-md px-2 py-1 transition-colors",
-          language === "ar" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+          "h-7 rounded-lg px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          language === "ar" ? "bg-navy text-white dark:bg-white dark:text-navy" : "text-muted-foreground hover:text-foreground",
         )}
       >
         العربية

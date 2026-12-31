@@ -1,4 +1,4 @@
-import type { AppState } from "@/types";
+import type { AppState } from "@/shared/types/domain";
 
 const listeners = new Set<() => void>();
 
@@ -7,6 +7,7 @@ export function emptyState(): AppState {
     version: 2,
     users: [],
     workspaces: [],
+    subscriptions: [],
     connections: [],
     campaigns: [],
     adSets: [],
@@ -27,6 +28,9 @@ export function emptyState(): AppState {
     deliverables: [],
     disputes: [],
     notifications: [],
+    reports: [],
+    transactions: [],
+    auditLogs: [],
   };
 }
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180" width="600" height="180">
+  
+  <rect x="24" y="25" width="130" height="130" rx="34" fill="#12122b" />
+
+  
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="68" y1="73" x2="68" y2="127" stroke-width="22" />
+    <line x1="68" y1="106" x2="108" y2="75" stroke-width="14" />
+    <polyline points="88,73 110,73 105,94" stroke-width="12" />
+  </g>
+
+  
+  <circle cx="122" cy="54" r="9.5" fill="#ef4b2b" />
+
+  
+  <text x="180" y="106" font-family="&#39;Montserrat&#39;, &#39;Poppins&#39;, &#39;Inter&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-2.5" fill="#12122b">Rawijli</text>
+
+  
+  <text x="184" y="138" font-family="&#39;Montserrat&#39;, &#39;Poppins&#39;, &#39;Inter&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="4.2" fill="#ef4b2b">MARKETING + AI</text>
+</svg>

@@ -1,0 +1,22 @@
+# Rawijli — 5 scheduled HTTP jobs (legacy Laravel schedules, UTC by default).
+# Install for a dedicated service user (never root where avoidable):
+#   sudo install -d -m 0750 -o rawijli /etc/rawijli /var/log/rawijli
+#   # Store secrets in /etc/rawijli/env with chmod 0600 (NEVER put CRON_SECRET in crontab or command-line args):
+#   #   CRON_SECRET=<strong random 64-hex secret, same value as Next app>
+#   #   CRON_BASE_URL=http://127.0.0.1:3000
+#   sudo crontab -u rawijli -e   # paste lines below (adjust APP_DIR to deployment path)
+#
+# Each invocation reads CRON_SECRET from env, sends it only in the Authorization header, runs with a bounded HTTP timeout,
+# and exits non-zero on any non-2xx response or network failure (so cron MAILTO / monitoring can alert on failures).
+# Postgres withoutOverlapping advisory locks on the server make overlapping runs safe/idempotent.
+
+SHELL=/bin/bash
+CRON_TZ=UTC
+APP_DIR=/srv/rawijli/rawijli-next
+MAILTO=ops@example.invalid
+
+* * * * * { set -a; . /etc/rawijli/env; set +a; cd "$APP_DIR" && node scripts/scheduler.mjs --once publish-due; } >> /var/log/rawijli/cron.log 2>&1
+*/30 * * * * { set -a; . /etc/rawijli/env; set +a; cd "$APP_DIR" && node scripts/scheduler.mjs --once sync-accounts; } >> /var/log/rawijli/cron.log 2>&1
+0 2 * * * { set -a; . /etc/rawijli/env; set +a; cd "$APP_DIR" && node scripts/scheduler.mjs --once refresh-tokens; } >> /var/log/rawijli/cron.log 2>&1
+0 3 * * * { set -a; . /etc/rawijli/env; set +a; cd "$APP_DIR" && node scripts/scheduler.mjs --once expire-trials; } >> /var/log/rawijli/cron.log 2>&1
+10 0 1 * * { set -a; . /etc/rawijli/env; set +a; cd "$APP_DIR" && node scripts/scheduler.mjs --once reset-monthly-credits; } >> /var/log/rawijli/cron.log 2>&1

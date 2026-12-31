@@ -1,15 +1,29 @@
 import { translateText } from "@/i18n/core";
 
-const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "/api").replace(/\/+$/, "");
+const BASE = "/api";
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+let csrfToken: string | null = null;
+
+/** Stores the per-session CSRF token returned by /auth/login, /auth/register and /auth/me. */
+export function setCsrfToken(token: string | null | undefined) {
+  csrfToken = typeof token === "string" && token.length > 0 ? token : null;
+}
+
+export function getCsrfToken() {
+  return csrfToken;
+}
 
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]>;
-  constructor(message: string, status: number, errors: Record<string, string[]> = {}) {
+  code?: string;
+  constructor(message: string, status: number, errors: Record<string, string[]> = {}, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -24,19 +38,7 @@ function messageFrom(body: unknown, fallback: string) {
   return fallback;
 }
 
-export async function apiRaw<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type") && !(init.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
-  }
-  headers.set("Accept", "application/json");
-
-  const response = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
-
+async function parseBody(response: Response): Promise<{ text: string; body: unknown }> {
   const text = await response.text();
   let body: unknown = null;
   try {
@@ -44,10 +46,79 @@ export async function apiRaw<T = unknown>(path: string, init: RequestInit = {}):
   } catch {
     body = text;
   }
+  return { text, body };
+}
 
+/** Re-reads the CSRF token bound to the current session cookie (used after a CSRF mismatch). */
+async function refreshCsrfToken(): Promise<boolean> {
+  try {
+    const response = await fetch(`${BASE}/auth/me`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const { body } = await parseBody(response);
+    const token = (body as { data?: { csrfToken?: string | null } } | null)?.data?.csrfToken;
+    if (typeof token === "string" && token.length > 0) {
+      csrfToken = token;
+      return true;
+    }
+  } catch {
+    /* ignore - the original error will surface */
+  }
+  return false;
+}
+
+function isFormData(value: unknown): value is FormData {
+  return typeof FormData !== "undefined" && value instanceof FormData;
+}
+
+export async function apiRaw<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const mutating = MUTATING.has(method);
+
+  const send = () => {
+    const headers = new Headers(init.headers);
+    if (init.body !== undefined && init.body !== null && !headers.has("Content-Type") && !isFormData(init.body)) {
+      headers.set("Content-Type", "application/json");
+    }
+    headers.set("Accept", "application/json");
+    if (mutating && csrfToken) headers.set("x-csrf-token", csrfToken);
+    return fetch(`${BASE}${path}`, {
+      cache: "no-store",
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  };
+
+  let response = await send();
+  let parsed = await parseBody(response);
+
+  if (
+    !response.ok &&
+    response.status === 403 &&
+    mutating &&
+    (parsed.body as { message?: string } | null)?.message === "Invalid CSRF token"
+  ) {
+    if (await refreshCsrfToken()) {
+      response = await send();
+      parsed = await parseBody(response);
+    }
+  }
+
+  const { body } = parsed;
   if (!response.ok) {
-    const errors = (body as { errors?: Record<string, string[]> } | null)?.errors ?? {};
-    throw new ApiError(translateText(messageFrom(body, `Request failed (${response.status})`)), response.status, errors);
+    const record = body as { message?: string; errors?: Record<string, string[]>; code?: string } | null;
+    const errors = record?.errors ?? {};
+    throw new ApiError(
+      translateText(messageFrom(body, `Request failed (${response.status})`)),
+      response.status,
+      errors,
+      record?.code,
+    );
   }
 
   return body as T;

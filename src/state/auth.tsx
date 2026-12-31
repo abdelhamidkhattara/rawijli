@@ -1,12 +1,14 @@
+"use client";
+
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authService } from "@/services";
-import type { Role, User } from "@/types";
+import type { Role, User } from "@/shared/types/domain";
 
 interface AuthCtx {
   user: User | null;
   ready: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (input: { name: string; email: string; password: string; role: Role; company?: string; plan?: string; headline?: string }) => Promise<User>;
+  register: (input: { name: string; email: string; password: string; role: "owner" | "freelancer"; company?: string; plan?: string; headline?: string }) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -59,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useAuth");
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }
 

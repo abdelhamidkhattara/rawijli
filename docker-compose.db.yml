@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rawijli-next-postgres
+    environment:
+      POSTGRES_USER: rawijli
+      POSTGRES_PASSWORD: rawijli
+      POSTGRES_DB: rawijli_next
+    ports:
+      - "5433:5432"
+    volumes:
+      - rawijli_next_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rawijli -d rawijli_next"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rawijli_next_pgdata:
